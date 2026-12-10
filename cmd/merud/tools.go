@@ -187,6 +187,13 @@ func newToolService(ctx context.Context, cfg config.Config, configPath string, s
 			}
 		}
 	}
+	// load_tools loads one group of the tools dispatch offers now, so it
+	// reads the list at each call: a server that connects later counts.
+	// The function reads s.dispatcher only when load_tools runs, after
+	// dispatch.New below has set it. Setting it here, before the loop
+	// that logs the tools that are off, keeps merud.log from calling
+	// load_tools off at every start.
+	bt.UseGroups(func() map[string][]string { return toolGroups(s.dispatcher.Tools()) })
 	// A tool [builtin] tools lists but whose setting is missing stays off;
 	// say why, so the user isn't left guessing. about_meru and
 	// schedule_job get what they need later in serve, once the agent and
@@ -216,9 +223,6 @@ func newToolService(ctx context.Context, cfg config.Config, configPath string, s
 		// MCP or A2A call saved, read by read_file's rules.
 		dispatch.Options{Redact: s.redact, Log: log, Attachments: bt.AttachmentText},
 	)
-	// load_tools loads one group of the tools dispatch offers now, so it
-	// reads the list at each call: a server that connects later counts.
-	bt.UseGroups(func() map[string][]string { return toolGroups(s.dispatcher.Tools()) })
 
 	n, err := st.ReplayToolCalls(ctx, filepath.Join(cfg.Dir, "sessions"))
 	if err != nil {
