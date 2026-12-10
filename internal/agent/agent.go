@@ -874,6 +874,7 @@ func (a *Agent) respond(ctx context.Context, t *turn, question string, history [
 	// prompt. See skillTools.
 	var skillTools []string
 	picked.names, skillTools = a.skillTools(ctx, picked)
+	t.skillTools = skillTools
 	if missing := notOffered(skillTools, a.toolSpecs(dec.Route)); len(missing) > 0 && !chatter {
 		if r, ok := withTools(dec.Route); ok {
 			a.log.DebugContext(ctx, "route changed: a picked skill uses tools the route lacks",
@@ -1057,6 +1058,13 @@ func (a *Agent) finishPrompt(ctx context.Context, t *turn, question string, hist
 	if t.sess.Incognito() {
 		specs = withoutRemember(specs)
 	}
+	// The servers the question doesn't need go in a catalog of names; see
+	// catalog.go.
+	specs, catalog := a.catalog(t, question, history, specs)
+	if catalog != "" {
+		obs.RecordContextTokens(ctx, "catalog", utf8.RuneCountInString(catalog)/4)
+		a.log.DebugContext(ctx, "tool catalog", "full", len(specs), "groups_deferred", len(t.deferred))
+	}
 	memories, recalled := a.memorySection(ctx, searchQuery(question, history))
 	if len(recalled) > 0 {
 		if err := t.emit(rpc.Event{Type: rpc.EventMemories, Memories: recalled}); err != nil {
@@ -1081,8 +1089,8 @@ func (a *Agent) finishPrompt(ctx context.Context, t *turn, question string, hist
 	msgs := a.prompt(ctx, history, question, sections{
 		memories: memories, skillList: skillList, skillBodies: skillBodies,
 		files: files, web: web, toolsNote: noteFor(specs), fileTools: a.fileToolsNoteFor(specs, fileTurn),
-		stopped: stoppedText(t.stopped),
-		model:   t.model,
+		stopped: stoppedText(t.stopped), catalog: catalog,
+		model: t.model,
 	})
 	// The images ride on this turn's question alone; see withImages.
 	msgs = withImages(msgs, t.images)
@@ -1747,6 +1755,7 @@ func (a *Agent) prompt(ctx context.Context, history []engine.Message, question s
 		}
 	}
 	add(sec.fileTools)
+	add(sec.catalog)
 	add(sec.memories)
 	add(sec.skillBodies)
 	add(sec.files)

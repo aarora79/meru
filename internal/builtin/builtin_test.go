@@ -401,6 +401,7 @@ func TestBuiltinToolsSwitch(t *testing.T) {
 	// here, so they're on with any path, on any system.
 	all.UseNotes(filepath.Join(dir, "NoteStore.sqlite"))
 	all.UseJobs(func(context.Context, config.Job) error { return nil })
+	all.UseGroups(func() map[string][]string { return nil })
 	want := config.BuiltinTools()
 	slices.Sort(want)
 	if offered, listed := names(all); !slices.Equal(offered, want) || !slices.Equal(listed, want) {
@@ -428,7 +429,7 @@ func TestBuiltinToolsSwitch(t *testing.T) {
 		}
 		offTools = append(offTools, o.Tool)
 	}
-	wantOff := []string{AboutMeru, Remember, WriteFile, EditFile, ReadFile, ListFolder, Grep, SearchFiles, SearchImages, ViewImage, AnalyzeTable, WebSearch, SearchNotes, ListNotes, ReadNote, ScheduleJob}
+	wantOff := []string{AboutMeru, Remember, WriteFile, EditFile, ReadFile, ListFolder, Grep, SearchFiles, SearchImages, ViewImage, AnalyzeTable, WebSearch, SearchNotes, ListNotes, ReadNote, ScheduleJob, LoadTools}
 	if !slices.Equal(offTools, wantOff) {
 		t.Errorf("Off = %v, want %v", offTools, wantOff)
 	}

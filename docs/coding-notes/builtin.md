@@ -1,7 +1,7 @@
 # builtin
 
 **Code:** `internal/builtin/` (`doc.go`, `builtin.go`, `datetime.go`,
-`about.go`, `remember.go`, `writefile.go`, `editfile.go`, `inline.go`, `files.go`, `chats.go`, `search.go`,
+`about.go`, `loadtools.go`, `remember.go`, `writefile.go`, `editfile.go`, `inline.go`, `files.go`, `chats.go`, `search.go`,
 `web.go`, `webguard.go`, `webdownload.go`, `upload.go`, `images.go`, `notes.go`,
 `table.go`, `tablequery.go`, and the tests `builtin_test.go`, `about_test.go`, `writefile_test.go`, `inline_test.go`, `files_test.go`,
 `chats_test.go`, `search_test.go`, `web_test.go`, `webfetch_test.go`,
@@ -26,8 +26,8 @@ Some tools live inside `merud` instead of an MCP server. This package holds them
 behind the same `dispatch.Backend` interface the MCP pool and the A2A client use,
 so every call still goes through `dispatch` (AGENTS.md, non-negotiable 4).
 
-There are nineteen built-ins, and `[builtin] tools` in `config.toml` lists the ones
-the model may use: all nineteen by default. When you say "connect my Gmail" in chat, the model calls
+There are twenty built-ins, and `[builtin] tools` in `config.toml` lists the ones
+the model may use: all twenty by default. When you say "connect my Gmail" in chat, the model calls
 `configure` with `{"action": "add_mcp_server", "catalog": "google"}`, and
 `configure` adds the `google` entry to `config.toml`. You still start that server
 yourself; `merud` connects to it on the next turn on a tools route. It can also add a server outside
@@ -1295,6 +1295,26 @@ easy to misread. `Tools` has an `AuditArgs` method, which makes it a
 on the `tool_call` line and shows it on the card, so the user reads the words
 before saying yes.
 
+### loadtools.go
+
+`load_tools` puts one tool group's full schemas on offer for the rest of a turn,
+for the catalog (agent's `catalog.go`, ARCHITECTURE.md "The tool catalog").
+`GroupOf` names a tool's group from its name: the server in
+`google.get_events`, `commands` for `cmd.git-log`, the agent in
+`a2a.planner.plan`, and `""` for a built-in, whose name has no dot.
+`strings.Cut` splits a string at the first separator and returns the part
+before, the part after, and whether it found one, so three results land in one
+line.
+
+The tool doesn't load anything itself. `merud` hands it `UseGroups`, a function
+that groups what the dispatcher offers now; `loadTools` checks the server's
+name against it and answers with the group's tool names, or with the list of
+groups when the name is wrong. The agent watches the call and moves the group's
+specs into the next round's offer. Keeping that step in the agent means the
+built-in needs no access to a turn, and the call still goes through `dispatch`
+and the log like any other. With no `UseGroups`, `Off` says "merud gave it no
+list of tools". `TestGroupOf` and `TestLoadTools` cover both.
+
 ### images.go
 
 Beside the image half of `Upload`, this file holds `Image`, which the agent
@@ -1479,7 +1499,7 @@ the cases with one readable file it also calls `read_file` on the same file
 and checks that a built-in's result gets nothing added.
 
 `TestBuiltinToolsSwitch` builds `Tools` three times. With every setting there,
-the nineteen names from `config.BuiltinTools()` are exactly what `Tools` offers and
+the twenty names from `config.BuiltinTools()` are exactly what `Tools` offers and
 `Status` lists, which also proves the config list and this package agree. With
 `[builtin] tools` cut to `datetime` and `grep`, only those two show up, and a
 call to any other built-in fails. With no settings, `Off` names `about_meru`,
@@ -1572,7 +1592,7 @@ tool stays off without a searcher or without `[index] folders`.
   about it, and turning `read_file` off shouldn't stop a photo.
 
 - **One switch per built-in.** `[builtin] tools` turns each tool on or off, the
-  same way for all nineteen. `web_fetch` had its own key under `[web]` before; two
+  same way for all twenty. `web_fetch` had its own key under `[web]` before; two
   places to look for one question made the config harder to read.
 
 - **Facts from `merud`, text from here.** `merud` owns the engine, the store,

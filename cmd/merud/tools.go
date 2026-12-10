@@ -27,6 +27,7 @@ import (
 	"github.com/aarora79/meru/internal/config"
 	"github.com/aarora79/meru/internal/connectors"
 	"github.com/aarora79/meru/internal/dispatch"
+	"github.com/aarora79/meru/internal/engine"
 	"github.com/aarora79/meru/internal/index"
 	"github.com/aarora79/meru/internal/mcp"
 	"github.com/aarora79/meru/internal/memory"
@@ -186,6 +187,13 @@ func newToolService(ctx context.Context, cfg config.Config, configPath string, s
 			}
 		}
 	}
+	// load_tools loads one group of the tools dispatch offers now, so it
+	// reads the list at each call: a server that connects later counts.
+	// The function reads s.dispatcher only when load_tools runs, after
+	// dispatch.New below has set it. Setting it here, before the loop
+	// that logs the tools that are off, keeps merud.log from calling
+	// load_tools off at every start.
+	bt.UseGroups(func() map[string][]string { return toolGroups(s.dispatcher.Tools()) })
 	// A tool [builtin] tools lists but whose setting is missing stays off;
 	// say why, so the user isn't left guessing. about_meru and
 	// schedule_job get what they need later in serve, once the agent and
@@ -227,6 +235,19 @@ func newToolService(ctx context.Context, cfg config.Config, configPath string, s
 	log.Info("tools ready", "mcp_servers", len(cfg.MCP.Servers), "a2a_agents", len(agents),
 		"commands", cmds.Len(), "tools", len(s.dispatcher.Tools()))
 	return s, nil
+}
+
+// toolGroups returns the names of specs' tools by group, as
+// builtin.GroupOf names the groups: one per MCP server and A2A agent, and
+// "commands" for the local commands. The built-ins belong to no group.
+func toolGroups(specs []engine.ToolSpec) map[string][]string {
+	groups := map[string][]string{}
+	for _, s := range specs {
+		if g := builtin.GroupOf(s.Name); g != "" {
+			groups[g] = append(groups[g], s.Name)
+		}
+	}
+	return groups
 }
 
 // newPool resolves the secrets in each [[mcp.servers]] entry, hands the

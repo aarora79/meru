@@ -82,6 +82,10 @@ type Tools struct {
 	// leaves schedule_job out. See schedulejob.go.
 	addJob func(ctx context.Context, j config.Job) error
 
+	// groups lists each tool group's tool names for load_tools, set by
+	// UseGroups; nil leaves load_tools out. See loadtools.go.
+	groups func() map[string][]string
+
 	// mu makes one configure call finish its write before the next starts
 	// reading config.toml, so two calls can't both pass the duplicate check.
 	mu sync.Mutex
@@ -229,6 +233,10 @@ func (t *Tools) missing(name string) string {
 		if t.addJob == nil {
 			return "merud runs no scheduler"
 		}
+	case LoadTools:
+		if t.groups == nil {
+			return "merud gave it no list of tools"
+		}
 	}
 	return ""
 }
@@ -280,6 +288,9 @@ func (t *Tools) Tools() []engine.ToolSpec {
 	}
 	if t.addJob != nil {
 		specs = append(specs, scheduleJobSpec())
+	}
+	if t.groups != nil {
+		specs = append(specs, loadToolsSpec())
 	}
 	search, _ := t.webSearchOn()
 	// DeleteFunc drops, in place, each spec the function returns true for.
@@ -457,6 +468,9 @@ func (t *Tools) Status() []rpc.ServerInfo {
 			AlwaysAsks:  true,
 		})
 	}
+	if t.groups != nil {
+		tools = append(tools, rpc.ToolInfo{Name: LoadTools, Description: Summary(LoadTools)})
+	}
 	tools = slices.DeleteFunc(tools, func(ti rpc.ToolInfo) bool { return !t.enabled(ti.Name) })
 	return []rpc.ServerInfo{{
 		Name:      server,
@@ -491,6 +505,8 @@ func (t *Tools) Call(ctx context.Context, name string, args json.RawMessage) (di
 	switch {
 	case name == Configure:
 		text, err = t.configure(ctx, args)
+	case name == LoadTools && t.groups != nil:
+		text, err = t.loadTools(args)
 	case name == DateTime:
 		text, err = dateTime(t.now(), args)
 	case name == AboutMeru && t.about != nil:
@@ -803,6 +819,8 @@ func Summary(name string) string {
 		return "Reads one of your Apple Notes in full."
 	case ScheduleJob:
 		return "Schedules a job when you ask for one in chat. It asks every time."
+	case LoadTools:
+		return "Gives the model one server's full tool descriptions, when the tool list names that server without them."
 	}
 	return ""
 }
@@ -811,7 +829,7 @@ func Summary(name string) string {
 // notes, pictures, the web or the clock, and change nothing on the
 // computer. web_fetch isn't here, since it can download a file.
 var readOnly = []string{ReadFile, ListFolder, Grep, SearchFiles, SearchImages, ViewImage, AnalyzeTable,
-	WebSearch, DateTime, AboutMeru, SearchNotes, ListNotes, ReadNote}
+	WebSearch, DateTime, AboutMeru, SearchNotes, ListNotes, ReadNote, LoadTools}
 
 // ReadOnly reports whether name is a built-in tool that only reads. The
 // agent's claim check uses it: a turn whose only successful calls read

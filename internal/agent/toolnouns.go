@@ -324,7 +324,13 @@ func singular(w string) string {
 // they are equal or end in the same four or more letters: "calendar"
 // matches "calendars", "email" matches "gmail" (both end in "mail").
 func asksAboutToolNoun(question string, specs []engine.ToolSpec) bool {
-	nouns := toolNouns(specs)
+	return nounMatch(question, toolNouns(specs))
+}
+
+// nounMatch reports whether a word in question matches one of nouns, by
+// asksAboutToolNoun's rule: equal, or ending in the same four or more
+// letters, once both are singular.
+func nounMatch(question string, nouns []string) bool {
 	if len(nouns) == 0 {
 		return false
 	}
@@ -377,13 +383,24 @@ const serverTurnsBack = 2
 // answered with no call; then "yes redo properly" went to search, and the
 // model, with no broker tool, said the tools weren't there.
 func followsServerTurn(history []engine.Message) bool {
-	answers := 0
-	for i := len(history) - 1; i >= 0 && answers < serverTurnsBack; i-- {
+	return slices.ContainsFunc(notedCalls(history, serverTurnsBack), func(name string) bool {
+		return toolKind(name) == dispatch.KindMCP
+	})
+}
+
+// notedCalls returns the tool names in the tool notes of the latest
+// answers in history, at most answers of them, newest first: the
+// "- server.tool …" lines after toolNotesStart. An answer with no notes
+// counts toward answers and adds nothing.
+func notedCalls(history []engine.Message, answers int) []string {
+	var names []string
+	seen := 0
+	for i := len(history) - 1; i >= 0 && seen < answers; i-- {
 		m := history[i]
 		if m.Role != engine.RoleAssistant {
 			continue
 		}
-		answers++
+		seen++
 		at := strings.Index(m.Content, toolNotesStart)
 		if at < 0 {
 			continue
@@ -394,10 +411,8 @@ func followsServerTurn(history []engine.Message) bool {
 				continue
 			}
 			name, _, _ = strings.Cut(name, " ")
-			if toolKind(name) == dispatch.KindMCP {
-				return true
-			}
+			names = append(names, name)
 		}
 	}
-	return false
+	return names
 }
