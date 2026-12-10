@@ -1,6 +1,6 @@
 # agent
 
-**Code:** `internal/agent/` (`doc.go`, `agent.go`, `tools.go`, `honest.go`, `amounts.go`, `rewrite.go`, `thanks.go`, `unsure.go`, `stopped.go`, `outside.go`, `links.go`, `profile.go`, `recall.go`, `skills.go`, `earlier.go`, `scope.go`, `images.go`, `webfirst.go`, `webnotes.go`, `self.go`, `signin.go`, `webfirst_test.go`, `webturn_test.go`, `images_test.go`, `agent_test.go`, `tools_test.go`, `files_test.go`, `about_test.go`, `agentic_test.go`, `search_test.go`, `observe_test.go`, `usage_test.go`, `profile_test.go`, `recall_test.go`, `skills_test.go`, `earlier_test.go`, `chats_test.go`, `skills_integration_test.go`, `e2e_test.go`, `emptyreply_test.go`, `honest_test.go`, `amounts_test.go`, `rewrite_test.go`, `thanks_test.go`, `unsure_test.go`, `stopped_test.go`, `outside_test.go`, `links_test.go`, `signin_test.go`, `failed_test.go`, `self_test.go`)
+**Code:** `internal/agent/` (`doc.go`, `agent.go`, `tools.go`, `honest.go`, `amounts.go`, `rewrite.go`, `thanks.go`, `unsure.go`, `stopped.go`, `catalog.go`, `outside.go`, `links.go`, `profile.go`, `recall.go`, `skills.go`, `earlier.go`, `scope.go`, `images.go`, `webfirst.go`, `webnotes.go`, `self.go`, `signin.go`, `webfirst_test.go`, `webturn_test.go`, `images_test.go`, `agent_test.go`, `tools_test.go`, `files_test.go`, `about_test.go`, `agentic_test.go`, `search_test.go`, `observe_test.go`, `usage_test.go`, `profile_test.go`, `recall_test.go`, `skills_test.go`, `earlier_test.go`, `chats_test.go`, `skills_integration_test.go`, `e2e_test.go`, `emptyreply_test.go`, `honest_test.go`, `amounts_test.go`, `rewrite_test.go`, `thanks_test.go`, `unsure_test.go`, `stopped_test.go`, `catalog_test.go`, `outside_test.go`, `links_test.go`, `signin_test.go`, `failed_test.go`, `self_test.go`)
 **Milestone:** v0.1; search in v0.2; tool rounds and usage in v0.3; the profile, recall, skills and earlier conversations in v0.4
 **Architecture:** [Agent loop](../../ARCHITECTURE.md#agent-loop), [A question, end to end](../../ARCHITECTURE.md#a-question-end-to-end), [Who decides what](../../ARCHITECTURE.md#who-decides-what), [Retrieval](../../ARCHITECTURE.md#retrieval)
 
@@ -1437,6 +1437,37 @@ outside its group, so "-8.47%" and a read "8.47" match. It adds 0 and 10000,
 percentage often comes from memory, as "down ~12%" did in the real turn that
 drove the check. `namedList` writes the "a, b and 3 more" list for both
 notices. `TestUnreadPercents` and `TestPercentsNotice` cover the cases.
+
+### The tool catalog (catalog.go)
+
+On a tools turn in the auto scope, `finishPrompt` hands its tool list to
+`catalog`, which splits it in two when `load_tools` is among the tools. Meru's
+own tools, whose names have no dot, and the groups `keptGroups` picks go to the
+model in full. The other groups wait in `t.deferred`, a map from group name to
+its specs, and `catalogText` writes them into the system prompt as a list: the
+head that says to call `load_tools`, then each group in name order, one line per
+tool from `firstSentence`. `slices.Sort` sorts the group names, since a Go map
+hands its keys out in a different order each time.
+
+`keptGroups` reads the same signs `toolTarget` reads, per group: the group's
+name in the question (`namesFolder`), a noun from its tool names
+(`groupNouns`, then `nounMatch`, now shared with `asksAboutToolNoun`), a records
+question and a mail or calendar tool, a picked skill's tools (`t.skillTools`,
+set in `respond`), and the calls the last two answers' tool notes list
+(`notedCalls`, now shared with `followsServerTurn`).
+
+After each round, `converse` asks `t.loadGroups` which deferred groups the
+round's calls loaded: the group a `load_tools` call names, or the group of a
+deferred tool the model called by its full name. Those specs join `specs` for
+the next rounds, through `slices.Concat`, which builds a new slice. `checkCalls`
+doesn't count a call to a deferred tool as a call to a tool the round didn't
+offer, since the catalog listed it. With no `load_tools`, or a scope the user
+picked, `catalog` returns the list as it was.
+
+`TestKeptGroups` is a table of the signs, `TestCatalogText` checks the text,
+`TestCatalogTurn` runs a calendar question whose first round offers Google in
+full and Robinhood by name, and whose second round, after a `load_tools` call,
+offers Robinhood too. `TestCatalogOffWithoutLoadTools` checks the old behavior.
 
 ### After a stopped question (stopped.go)
 

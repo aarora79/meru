@@ -856,7 +856,9 @@ explain each step in detail.
 | Whether a call runs without asking | you, in `config.toml` and at the prompt | `dispatch` stops and asks when the tool is in its entry's `confirm` list, or its `[[commands]]` entry says `confirm = true`, unless you already approved that tool for this session. `configure` asks every time. `web_fetch` asks for a URL that no search result or question of yours gave, and before a download |
 | When the turn ends | the `main` model, with caps | The turn ends when the model answers without calling a tool, or at the round cap (`[agent] max_rounds`, default 8). The last round offers no tools, and a note at its end says this is the last step: answer from what the tools returned and say in one sentence what it didn't get to check. Without the note, a model holding the receipt it needed spent its last round planning another search and the turn ended with no answer. Meru also cuts its own notes (the cap note, and the tool and web notes in history) out of any reply that copies them, so a copied note never counts as an answer. A model that repeats a call twice loses its tools early. Each model call writes at most `[agent] max_output_tokens` (default 8,192, thinking included), and the whole turn has `[agent] turn_timeout` (default 5 minutes). A turn that hits a limit with no answer says sorry instead of going quiet |
 
-The `tools` and `search+tools` routes offer every allowed tool. `search` offers
+The `tools` and `search+tools` routes offer every allowed tool: Meru's own in
+full, and the other servers' in full or by name in a catalog (see
+[The tool catalog](#the-tool-catalog)). `search` offers
 `datetime`, `about_meru`, the seven read-only file tools, `read_file`, `list_folder`, `grep`,
 `search_files`, `search_images`, `view_image` and `analyze_table`, and the local commands that don't ask first. A question such as "write about everything
 in my work folder" lands on `search`, and ten excerpts can't cover a folder. So
@@ -879,6 +881,40 @@ the tools note (see [Agent loop](#agent-loop), step 2), the model can check a
 fact before it answers. The two schemas are short. `web_fetch` without
 `web_search` stays on the tools routes, since the model would have to guess a
 URL.
+
+### The tool catalog
+
+With a few servers connected, a tools turn's schemas reach about 30,000 tokens:
+116 tools for the owner, ahead of everything else in the prompt. A 4-bit answer
+model read them for most of a minute before its first word, and chose worse
+from the wide list. So on a tools turn in the auto scope, while `load_tools` is
+on, Meru offers its own built-in tools in full, and each other group in full
+only when the question needs it. A group is one MCP server, one A2A agent, or
+`commands` for the `[[commands]]` entries. A group goes in full when:
+
+- the question names it, such as "robinhood";
+- a word in the question matches a noun in its tool names, by the rule that
+  gives a turn its tools ("calendar" for `google.list_calendars`, "disk" for
+  `cmd.disk-free`);
+- the question asks about the user's records ("hotel", "spent", "appointment")
+  and the group has a mail or calendar tool;
+- a picked skill names one of its tools; or
+- one of the last two answers called one of its tools.
+
+The rest go in a catalog at the end of the system prompt's tool part: a head
+that says to call `load_tools` with a server's name, then each group, in name
+order, with one line per tool, its name and the first sentence of its
+description, cut to 100 characters. About 3,000 tokens list all 116. When the
+model calls `load_tools`, its answer names the server's tools and the next
+round offers their full schemas. A call to a catalog tool by its full name
+runs, as a call to any allowed tool does, and loads its group too; it doesn't
+count as a call to a tool the round didn't offer. Nothing about the allow lists,
+approvals or `dispatch` changes: the catalog lists only allowed tools, and
+`load_tools` is a built-in that only reads.
+
+With `load_tools` out of `[builtin] tools`, or a scope other than auto, every
+allowed tool goes in full, as before. The `meru_context_tokens` metric records
+the catalog's size under the section `catalog`.
 
 ### Approving a tool call
 
@@ -934,7 +970,7 @@ and arguments and offers the choices `merud` sends, from these:
              "edit_file", "read_file", "list_folder", "grep", "search_files",
              "search_images", "view_image", "analyze_table",
              "web_search", "web_fetch", "search_notes", "list_notes",
-             "read_note", "schedule_job"]   # all nineteen, the default
+             "read_note", "schedule_job", "load_tools"]   # all twenty, the default
   confirm = ["write_file", "edit_file"]   # the shipped default; add "remember" to approve each memory
   off     = []               # built-ins you chose to keep off; see below
   ```
@@ -994,6 +1030,7 @@ and arguments and offers the choices `merud` sends, from these:
   | `list_notes` | With no `folder`, every Notes folder with its note count, then the newest notes; with a `folder`, that folder's notes, newest first. Each note comes with its id. |
   | `read_note` | One note's text by its id, 12,000 characters per call with the offset for the next, like `read_file`. A locked note gives its title and says it's locked. |
   | `schedule_job` | Saves a scheduled job the user asked for in chat, such as "every weekday at 7, brief me": a name, a cron schedule with `every_weeks` and `from`, and a prompt with an optional skill, or a declared command with its `args`, and an optional `output`. It never sets `allow`. It always asks, and the approval card shows the schedule in words and the next run beside the cron fields. A job's own turns never see it. See [Scheduler](#scheduler). |
+  | `load_tools` | Puts one server's full tool schemas on offer from the next round, for a tool the catalog lists by name only (see [The tool catalog](#the-tool-catalog)). Its answer names the server's tools; an unknown server gets the list of servers. It only reads. |
 
   The file tools reach only the `[index] folders`, `[skills] output_dir`
   (`~/meru-output`) and, for `read_file`, `list_folder` and `grep`, the session

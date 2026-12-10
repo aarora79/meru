@@ -39,10 +39,10 @@ var builtinTools = []string{
 	"configure", "datetime", "about_meru", "remember", "write_file", "edit_file",
 	"read_file", "list_folder", "grep", "search_files", "search_images", "view_image",
 	"analyze_table", "web_search", "web_fetch",
-	"search_notes", "list_notes", "read_note", "schedule_job",
+	"search_notes", "list_notes", "read_note", "schedule_job", "load_tools",
 }
 
-// BuiltinTools returns the names of all eighteen built-in tools, the default
+// BuiltinTools returns the names of all twenty built-in tools, the default
 // for [builtin] tools. It returns a copy, so a caller can't change the
 // list the defaults use.
 func BuiltinTools() []string { return slices.Clone(builtinTools) }

@@ -675,6 +675,12 @@ and the log once said so at every start. The
 e2e test `TestBuiltinToolsSwitch` cuts the list to `datetime` and `grep`, and
 checks what `meru tools` shows and that the log says why `grep` is off.
 
+Once the dispatcher exists, `newToolService` hands `load_tools` its groups with
+`bt.UseGroups`. The function it passes, a closure over `s`, calls
+`toolGroups(s.dispatcher.Tools())` at each call, so a server that connects after
+startup counts. `toolGroups` files each tool name under `builtin.GroupOf`, and
+leaves the built-ins out.
+
 **Web search.** `newToolService` also hands `cfg.Web` to `builtin.New`, which
 offers `web_search` when `searxng_url` is set. `web_fetch` reads one `[web]`
 key, `render`. `builtin.New` calls `ix.ReadAlso` on the output folder, so the file tools

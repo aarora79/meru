@@ -430,6 +430,12 @@ type turn struct {
 	// it stopped before it answered, read from the transcript when the
 	// turn starts; 0 otherwise (see stopped.go).
 	stopped int
+	// skillTools are the tools the picked skills name, set in respond;
+	// the catalog keeps their groups in full (see catalog.go).
+	skillTools []string
+	// deferred holds, by group, the tools the catalog listed by name
+	// only; a load_tools call moves a group from here into the offer.
+	deferred map[string][]engine.ToolSpec
 	// copiedNote says the model wrote one of Meru's own notes, such as a
 	// record of tool calls, into its answer, and Meru cut it.
 	copiedNote bool
@@ -717,6 +723,13 @@ func (a *Agent) converse(ctx context.Context, t *turn, msgs []engine.Message, sp
 			return total, err
 		}
 		msgs = append(msgs, results...)
+		// A round that loaded a server from the catalog puts its tools on
+		// offer from the next round. slices.Concat builds a new slice, so
+		// the caller's specs stay as they were.
+		if more := t.loadGroups(rep.calls); len(more) > 0 {
+			specs = slices.Concat(specs, more)
+			a.log.DebugContext(ctx, "loaded tools from the catalog", "round", t.rounds, "tools", len(more))
+		}
 		if a.fitWindow(ctx, t, msgs, base, newest, rep.usage.PromptTokens, specs) {
 			t.windowFull = true
 		}

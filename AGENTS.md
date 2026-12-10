@@ -317,14 +317,15 @@ internal/
                      `meru mcp add` runs before it saves a server, and the OAuth sign-in to a
                      remote server, with its loopback callback and saved tokens (oauth.go)
   a2a/               the A2A client: agent cards, skills as tools, streaming calls
-  builtin/           the nineteen tools inside merud: `configure`, `datetime`, `about_meru`,
+  builtin/           the twenty tools inside merud: `configure`, `datetime`, `about_meru`,
                      `remember`, `write_file`, `edit_file` (editfile.go), the read-only `read_file`, `list_folder`,
                      `grep`, `search_files`, `search_images` (searchimages.go),
                      `view_image` (viewimage.go) and `analyze_table` (table.go, with its
                      arithmetic in tablequery.go), `web_search` and `web_fetch`
                      (web.go, webguard.go, webdownload.go), and the Apple Notes tools
                      `search_notes`, `list_notes` and `read_note` (notes.go), and
-                     `schedule_job` (schedulejob.go); chats.go lets the first three read the past chats in ~/.meru/sessions
+                     `schedule_job` (schedulejob.go), and `load_tools` (loadtools.go), which loads one server's
+                     tools for the catalog; chats.go lets the first three read the past chats in ~/.meru/sessions
   applenotes/        reads the Notes app's NoteStore.sqlite, live and read-only, for the
                      Apple Notes tools: schema found at run time, note text decoded from
                      its gzipped protobuf

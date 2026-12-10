@@ -55,7 +55,8 @@ func (a *Agent) checkCalls(ctx context.Context, t *turn, model string, calls []e
 		switch {
 		case !offered(c.Name, offer) && t.skills != nil && t.skills.Has(c.Name):
 			a.malformed(ctx, t, model, whySkillName)
-		case !offered(c.Name, offer):
+		// A tool the catalog listed is one the model may call by name.
+		case !offered(c.Name, offer) && !t.isDeferred(c.Name):
 			a.malformed(ctx, t, model, whyNotOffered)
 		case !isObject(c.Arguments):
 			a.malformed(ctx, t, model, whyBadArgs)

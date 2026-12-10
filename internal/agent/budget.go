@@ -102,6 +102,7 @@ type sections struct {
 	toolsNote   string // toolsNote, with the web lines, when the turn offers tools; "" for none
 	fileTools   string // fileToolsNote or exploreNote on a file turn with the file tools; "" otherwise
 	stopped     string // stoppedNote after a question that stopped before it answered; "" otherwise
+	catalog     string // the tool catalog of the servers the turn lists by name only; "" for none
 	model       string // the turn's answer model, for the self line and the picture note
 }
 

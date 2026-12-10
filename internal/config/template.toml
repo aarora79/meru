@@ -246,7 +246,10 @@ url  = ""
 #                 merud needs Full Disk Access in System Settings
 #   schedule_job  adds a scheduled job when you ask in chat, such as "every
 #                 weekday at 7, brief me"; see [[jobs]] below
-tools = ["configure", "datetime", "about_meru", "remember", "write_file", "edit_file", "read_file", "list_folder", "grep", "search_files", "search_images", "view_image", "analyze_table", "web_search", "web_fetch", "search_notes", "list_notes", "read_note", "schedule_job"]
+#   load_tools    gives the model one server's full tool descriptions when it
+#                 asks; a tools turn lists the servers its question doesn't
+#                 need by name only. Take it out to offer every tool in full
+tools = ["configure", "datetime", "about_meru", "remember", "write_file", "edit_file", "read_file", "list_folder", "grep", "search_files", "search_images", "view_image", "analyze_table", "web_search", "web_fetch", "search_notes", "list_notes", "read_note", "schedule_job", "load_tools"]
 # Tools that ask before each call; each must be in tools. configure and
 # schedule_job always ask, whatever this says. Add "remember" to approve each memory; take out
 # "write_file" or "edit_file" to let it save or edit without asking.
