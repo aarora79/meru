@@ -29,9 +29,10 @@ graphics card.
 [Meru for individuals](https://aarora79.github.io/meru/slides/meru-individuals.html)
 ([PDF](docs/slides/meru-individuals.pdf))
 
-> **Status: pre-alpha, v0.8.2.** Once a chat has read mail or the web, Meru
-> asks before each call that sends, shares or remembers, and `merud` answers
-> only your own user on its socket. Meru runs on macOS, Linux and Windows.
+> **Status: pre-alpha, v0.8.3.** A tools turn sends the model in full only
+> the servers your question needs and lists the rest by name. Once a chat has
+> read mail or the web, Meru asks before each call that sends, shares or
+> remembers. Meru runs on macOS, Linux and Windows.
 > Answers from local models, your own files and
 > tools you allow, with every tool call logged, and a scope you pick limits the
 > tools a turn can run. Meru finds the pictures in your
