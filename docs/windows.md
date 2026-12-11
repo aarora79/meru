@@ -78,7 +78,7 @@ first on `PATH` in each shell.
 ```powershell
 $go = "$env:USERPROFILE\sdk"
 New-Item -ItemType Directory -Force $go | Out-Null
-curl.exe -fsSL -o "$go\go.zip" https://go.dev/dl/go1.26.11.windows-amd64.zip
+curl.exe -fsSL -o "$go\go.zip" https://go.dev/dl/go1.26.12.windows-amd64.zip
 # Compare this hash with the one on https://go.dev/dl/ before you unpack.
 Get-FileHash "$go\go.zip" -Algorithm SHA256
 Expand-Archive "$go\go.zip" -DestinationPath $go
